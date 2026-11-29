@@ -82,6 +82,9 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .btn{flex:1 1 140px;display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:48px;border-radius:12px;font:600 16px Inter,sans-serif;text-decoration:none;border:0;cursor:pointer;background:var(--chip);color:var(--ink)}
 .btn.red{background:var(--red);color:#fff}
+.play{flex:none;border:0;border-radius:999px;background:var(--red);color:#fff;font:600 13px Inter,sans-serif;padding:8px 12px;min-height:36px;cursor:pointer}
+.video{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin-top:8px}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .close{float:right;border:0;background:var(--chip);color:var(--ink);border-radius:999px;width:36px;height:36px;font-size:20px;cursor:pointer}
 .chlist label{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:500}
 .chlist input{width:22px;height:22px;accent-color:var(--blue)}
@@ -109,7 +112,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 </div>
 
 <main class="pad"><div id="out" class="loading">Chargement des programmes…</div>
-<p class="note" id="note">Grille fournie par XML TV Fr (xmltvfr.fr), mise à jour chaque jour. Uniquement des chaînes gratuites : la TNT gratuite et des chaînes gratuites des box et des applis officielles. Les boutons Direct et Replay ouvrent le site ou l'appli officielle de la chaîne ; certaines demandent un compte gratuit ou un abonnement.</p></main>
+<p class="note" id="note">Grille fournie par XML TV Fr (xmltvfr.fr), mise à jour chaque jour. Uniquement des chaînes gratuites : la TNT gratuite et des chaînes gratuites des box et des applis officielles. France 24, Euronews et BFM 2 se regardent dans l'app (directs officiels). Pour les autres, le bouton Direct ouvre le site de la chaîne ; certaines demandent un compte gratuit.</p></main>
 
 <dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
 
@@ -132,6 +135,8 @@ const LIVE = {
   'CNews.fr':'https://www.cnews.fr/le-direct','BFMTV.fr':'https://www.bfmtv.com/en-direct/','RMCDecouverte.fr':'https://www.rmcbfmplay.com/','Numero23.fr':'https://www.rmcbfmplay.com/','Cherie25.fr':'https://www.rmcbfmplay.com/',
   'LaChaineParlementaire.fr':'https://lcp.fr/direct','France24.fr':'https://www.france24.com/fr/direct','Euronews.fr':'https://fr.euronews.com/live','KTO.fr':'https://www.ktotv.com/direct','FranceTVDocs.fr':'https://www.france.tv/','FranceTVSeries.fr':'https://www.france.tv/','BFMBusiness.fr':'https://www.rmcbfmplay.com/','BFMGrandsReportages.fr':'https://www.rmcbfmplay.com/','BFMJiraiDormirChezVous.fr':'https://www.rmcbfmplay.com/','RMCMystere.fr':'https://www.rmcbfmplay.com/','RMCAlerteSecours.fr':'https://www.rmcbfmplay.com/','RMCMecanic.fr':'https://www.rmcbfmplay.com/','RMCWOW.fr':'https://www.rmcbfmplay.com/','RMCTalkInfo.fr':'https://www.rmcbfmplay.com/','01TV.fr':'https://www.rmcbfmplay.com/','LEquipe21.fr':'https://www.lequipe.fr/tv/'
 };
+// Directs officiels intégrables (chaînes YouTube officielles des chaînes, lecture autorisée en intégration)
+const STREAMS = {'France24.fr':'UCCCPCZNChQdGa9EkATeye4g','Euronews.fr':'UCW2QcKZiU8aUGg4yxCIditg','BFM2.fr':'UCXwDLMDV86ldKoFVc_g8P0g'};
 const REPLAY = [[/^(TF1|TMC|NT1|TF1Series|LCI)/,'TF1+','https://www.tf1.fr/'],[/^France24/,'France 24','https://www.france24.com/fr/'],[/^TV5Monde/,'TV5MONDEplus','https://www.tv5mondeplus.com/'],[/^France/,'france.tv','https://www.france.tv/'],[/^(M6|W9|6ter|Gulli|ParisPremiere)/,'M6+','https://www.m6.fr/'],[/^Arte/,'arte.tv','https://www.arte.tv/fr/'],[/^(CanalPlus|CStar)/,'myCANAL','https://www.canalplus.com/'],[/^(BFM|RMC|Numero23|Cherie25|01TV)/,'RMC BFM Play','https://www.rmcbfmplay.com/'],[/^LEquipe/,'L\'Équipe','https://www.lequipe.fr/tv/'],[/^LaChaine/,'LCP','https://lcp.fr/']];
 const GENRES = [
   ['jeunesse','Jeunesse',/anim|jeunesse|enfant|dessin/],
@@ -318,7 +323,7 @@ function render(){
     let order=[...by.keys()].sort((a,b)=>(S.favs.has(S.data.chans[b].id)-S.favs.has(S.data.chans[a].id))||a-b);
     out.className='grid';
     out.innerHTML = order.map(c=>{ const ch=S.data.chans[c]; let L=by.get(c); if(S.slot==='now') L=L.slice(0,2);
-      return `<section class="ch"><div class="chh">${logo(ch)}<b>${esc(ch.name)}</b><button type="button" class="star" data-fav="${esc(ch.id)}" aria-label="Favori" aria-pressed="${S.favs.has(ch.id)}">★</button></div>${L.map(p=>row(p,false)).join('')}</section>`; }).join('');
+      return `<section class="ch"><div class="chh">${logo(ch)}<b>${esc(ch.name)}</b>${STREAMS[ch.id]?`<button type="button" class="play" data-play="${esc(ch.id)}">▶ Direct</button>`:''}<button type="button" class="star" data-fav="${esc(ch.id)}" aria-label="Favori" aria-pressed="${S.favs.has(ch.id)}">★</button></div>${L.map(p=>row(p,false)).join('')}</section>`; }).join('');
   }
 }
 function openProg(p){
@@ -332,9 +337,20 @@ function openProg(p){
   <div class="small">${esc(p.cat||GNAME[p.g])}${on?' · en ce moment':''}</div>
   ${p.img?`<p><img class="pic" alt="" src="${esc(p.img)}" onerror="this.remove()"></p>`:''}
   ${p.desc?`<p>${esc(p.desc)}</p>`:'<p class="small">Pas de résumé fourni pour ce programme.</p>'}
-  <div class="acts">${live?`<a class="btn red" href="${esc(live)}" target="_blank" rel="noopener">${on?'Regarder en direct':'Direct de la chaîne'}</a>`:''}${rp?`<a class="btn" href="${esc(rp[2])}" target="_blank" rel="noopener">Replay sur ${esc(rp[1])}</a>`:''}</div>
-  ${!live&&!rp?'<p class="small">Pas de lien de direct connu pour cette chaîne.</p>':''}`;
+  <div class="acts">${STREAMS[ch.id]?`<button type="button" class="btn red" data-play="${esc(ch.id)}">▶ Regarder ici</button>`:live?`<a class="btn red" href="${esc(live)}" target="_blank" rel="noopener">Direct sur le site</a>`:''}${rp?`<a class="btn" href="${esc(rp[2])}" target="_blank" rel="noopener">Replay sur ${esc(rp[1])}</a>`:''}</div>
+  ${STREAMS[ch.id]?'<p class="small">Direct officiel de la chaîne, lu dans l\'app.</p>':live?'<p class="small">Cette chaîne ne permet pas la lecture dans une autre app : le direct s\'ouvre sur son site.</p>':''}
+  ${!live&&!rp&&!STREAMS[ch.id]?'<p class="small">Pas de lien de direct connu pour cette chaîne.</p>':''}`;
   $('dlg').showModal();
+}
+function openPlayer(id){
+  const c = S.data.chans.findIndex(x=>x.id===id), ch=S.data.chans[c], t=now();
+  const cur = S.data.progs.find(p=>p.c===c&&p.s<=t&&p.e>t);
+  $('sheet').innerHTML = `<button class="close" type="button" aria-label="Fermer" data-close>×</button>
+  <div class="chh" style="border:0">${logo(ch)}<b>${esc(ch.name)} en direct</b></div>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/live_stream?channel=${encodeURIComponent(STREAMS[id])}&autoplay=1&playsinline=1&rel=0" title="${esc(ch.name)} en direct" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+  ${cur?`<p><b>${esc(cur.title)}</b><br><span class="small">${cur.hm} à ${local(cur.e).hm}</span></p>`:''}
+  <p class="small">Flux officiel publié par la chaîne sur YouTube. Si la vidéo ne démarre pas, la chaîne a peut-être coupé son direct : <a href="https://www.youtube.com/channel/${encodeURIComponent(STREAMS[id])}/live" target="_blank" rel="noopener">ouvrir sur YouTube</a>.</p>`;
+  if(!$('dlg').open) $('dlg').showModal();
 }
 function openChannels(){
   const C=S.data.chans;
@@ -350,9 +366,11 @@ function openChannels(){
 }
 $('out').onclick = e => {
   const f=e.target.closest('[data-fav]'); if(f){ const id=f.dataset.fav; S.favs.has(id)?S.favs.delete(id):S.favs.add(id); ls.set('favs',[...S.favs]); render(); return; }
+  const pl=e.target.closest('[data-play]'); if(pl){ openPlayer(pl.dataset.play); return; }
   const b=e.target.closest('.p'); if(b) openProg(S.data.progs[+b.dataset.i]);
 };
-$('dlg').onclick = e => { if(e.target===$('dlg')||e.target.closest('[data-close]')) $('dlg').close(); };
+$('dlg').onclick = e => { const pl=e.target.closest('[data-play]'); if(pl){ openPlayer(pl.dataset.play); return; } if(e.target===$('dlg')||e.target.closest('[data-close]')) $('dlg').close(); };
+$('dlg').addEventListener('close', () => { $('sheet').innerHTML=''; });
 $('chBtn').onclick = () => S.data && openChannels();
 $('viewBtn').onclick = () => { S.view=S.view==='chaines'?'liste':'chaines'; ls.set('view',S.view); render(); };
 let qt; $('q').oninput = e => { clearTimeout(qt); qt=setTimeout(()=>{S.q=e.target.value; render();},200); };
