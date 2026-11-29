@@ -1,5 +1,5 @@
 // Programme TV : cache de l'application + cache de la grille (6 h)
-const APP = 'ptv-app-v8', DATA = 'ptv-data-v1', MAXAGE = 6*3600*1000;
+const APP = 'ptv-app-v9', DATA = 'ptv-data-v1', MAXAGE = 6*3600*1000;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });

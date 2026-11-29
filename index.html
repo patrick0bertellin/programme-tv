@@ -48,6 +48,11 @@ h1{font:800 34px/1.05 Archivo,system-ui,sans-serif;letter-spacing:-.02em;margin:
 .tools{display:flex;gap:8px;align-items:center;padding-top:4px}
 .tools input{flex:1;font:16px Inter,system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:42px}
 .tools .chip{border-radius:12px}
+.sel{-webkit-appearance:none;appearance:none;max-width:42%;text-overflow:ellipsis;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.sel.on{background-color:var(--blue);color:var(--onblue)}
+.chname{background:none;border:0;padding:6px 0;font:700 18px/1.1 Archivo,sans-serif;color:inherit;text-align:left;flex:1;cursor:pointer}
+#ver{font-variant-numeric:tabular-nums}
+#ver::after{content:' ·'}
 main{padding-block:14px 40px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
 .ch{background:var(--card);border-radius:16px;padding:12px 14px 6px}
@@ -100,7 +105,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 <body>
 <header class="top pad">
   <h1>Programme TV</h1>
-  <div class="status"><span id="status">Chargement…</span><button id="reload" type="button">Actualiser</button></div>
+  <div class="status"><span id="ver"></span><span id="status">Chargement…</span><button id="reload" type="button">Actualiser</button></div>
 </header>
 
 <div class="bar pad" id="bar">
@@ -109,7 +114,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
   <div class="row" id="genres" aria-label="Genre"></div>
   <div class="tools">
     <input id="q" type="search" placeholder="Rechercher un programme" autocomplete="off" enterkeyhint="search">
-    <button class="chip" id="chBtn" type="button">Chaînes</button>
+    <select class="chip sel" id="solo" aria-label="Chaîne"><option value="">Toutes les chaînes</option></select>
     <button class="chip" id="viewBtn" type="button">Liste</button>
   </div>
 </div>
@@ -162,7 +167,8 @@ const local = ms => { const o={}; for (const p of fParts.formatToParts(ms)) o[p.
 const fDay = new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,weekday:'short',day:'numeric'});
 const fLong = new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
 
-const S = {data:null,day:null,slot:'suite',genre:'tous',q:'',view:ls.get('view','chaines'),hidden:new Set(ls.get('hidden',[])),favs:new Set(ls.get('favs',[])),favOnly:ls.get('favOnly',false)};
+const VERSION = '20261129-1350';
+const S = {solo:'',data:null,day:null,slot:'suite',genre:'tous',q:'',view:ls.get('view','chaines'),hidden:new Set(ls.get('hidden',[])),favs:new Set(ls.get('favs',[])),favOnly:ls.get('favOnly',false)};
 const $ = id => document.getElementById(id);
 
 function parseXmltv(txt){
@@ -283,10 +289,11 @@ function renderBars(){
   const present = new Set(S.data.progs.filter(p=>p.day===S.day).map(p=>p.g));
   chipRow($('genres'), [['tous','Tous les genres']].concat(Object.keys(GNAME).filter(g=>present.has(g)).map(g=>[g,GNAME[g]])), S.genre, k=>{S.genre=k; change();});
   $('viewBtn').textContent = S.view==='chaines'?'Liste':'Par chaîne';
-  const n = S.data.chans.length - S.data.chans.filter((c,i)=>!visibleChan(i)).length;
-  $('chBtn').textContent = n===S.data.chans.length?'Chaînes':'Chaînes ('+n+')';
+  const n = S.data.chans.filter((c,i)=>!S.hidden.has(c.id)&&(!S.favOnly||S.favs.has(c.id))).length, sel=$('solo');
+  sel.innerHTML = `<option value="">${n===S.data.chans.length?'Toutes les chaînes':'Mes chaînes ('+n+')'}</option>`+S.data.chans.map(c=>`<option value="${esc(c.id)}">${S.favs.has(c.id)?'★ ':''}${esc(c.name)}</option>`).join('')+'<option value="__gerer">Choisir mes chaînes…</option>';
+  sel.value = S.solo; sel.classList.toggle('on',!!S.solo);
 }
-const visibleChan = i => { const id=S.data.chans[i].id; return !S.hidden.has(id) && (!S.favOnly || S.favs.has(id)); };
+const visibleChan = i => { const id=S.data.chans[i].id; if (S.solo) return id===S.solo; return !S.hidden.has(id) && (!S.favOnly || S.favs.has(id)); };
 
 function selected(){
   const q = S.q.trim().toLowerCase(), t=now();
@@ -328,7 +335,7 @@ function render(){
     let order=[...by.keys()].sort((a,b)=>(S.favs.has(S.data.chans[b].id)-S.favs.has(S.data.chans[a].id))||a-b);
     out.className='grid';
     out.innerHTML = order.map(c=>{ const ch=S.data.chans[c]; let L=by.get(c); if(S.slot==='now') L=L.slice(0,2);
-      return `<section class="ch"><div class="chh">${logo(ch)}<b>${esc(ch.name)}</b>${STREAMS[ch.id]?`<button type="button" class="play" data-play="${esc(ch.id)}">▶ Direct</button>`:''}<button type="button" class="star" data-fav="${esc(ch.id)}" aria-label="Favori" aria-pressed="${S.favs.has(ch.id)}">★</button></div>${L.map(p=>row(p,false)).join('')}</section>`; }).join('');
+      return `<section class="ch"><div class="chh">${logo(ch)}<button type="button" class="chname" data-solo="${esc(ch.id)}">${esc(ch.name)}${S.solo?' <span class="small">· revenir à toutes</span>':''}</button>${STREAMS[ch.id]?`<button type="button" class="play" data-play="${esc(ch.id)}">▶ Direct</button>`:''}<button type="button" class="star" data-fav="${esc(ch.id)}" aria-label="Favori" aria-pressed="${S.favs.has(ch.id)}">★</button></div>${L.map(p=>row(p,false)).join('')}</section>`; }).join('');
   }
 }
 function openProg(p){
@@ -372,11 +379,13 @@ function openChannels(){
 $('out').onclick = e => {
   const f=e.target.closest('[data-fav]'); if(f){ const id=f.dataset.fav; S.favs.has(id)?S.favs.delete(id):S.favs.add(id); ls.set('favs',[...S.favs]); render(); return; }
   const pl=e.target.closest('[data-play]'); if(pl){ openPlayer(pl.dataset.play); return; }
+  const so=e.target.closest('[data-solo]'); if(so){ S.solo = S.solo?'':so.dataset.solo; change(); return; }
   const b=e.target.closest('.p'); if(b) openProg(S.data.progs[+b.dataset.i]);
 };
 $('dlg').onclick = e => { const pl=e.target.closest('[data-play]'); if(pl){ openPlayer(pl.dataset.play); return; } if(e.target===$('dlg')||e.target.closest('[data-close]')) $('dlg').close(); };
 $('dlg').addEventListener('close', () => { $('sheet').innerHTML=''; });
-$('chBtn').onclick = () => S.data && openChannels();
+$('solo').onchange = e => { const v=e.target.value; if(v==='__gerer'){ e.target.value=S.solo; openChannels(); return; } S.solo=v; change(); };
+$('ver').textContent = 'version '+VERSION;
 $('viewBtn').onclick = () => { S.view=S.view==='chaines'?'liste':'chaines'; ls.set('view',S.view); change(); };
 let qt; $('q').oninput = e => { clearTimeout(qt); qt=setTimeout(()=>{S.q=e.target.value; change();},250); };
 $('reload').onclick = () => load(true);
