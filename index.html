@@ -167,7 +167,7 @@ const local = ms => { const o={}; for (const p of fParts.formatToParts(ms)) o[p.
 const fDay = new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,weekday:'short',day:'numeric'});
 const fLong = new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
 
-const VERSION = '20261129-1350';
+const VERSION = '20261129-1706';
 const S = {solo:'',data:null,day:null,slot:'suite',genre:'tous',q:'',view:ls.get('view','chaines'),hidden:new Set(ls.get('hidden',[])),favs:new Set(ls.get('favs',[])),favOnly:ls.get('favOnly',false)};
 const $ = id => document.getElementById(id);
 
@@ -303,7 +303,7 @@ function selected(){
     if (S.genre!=='tous' && p.g!==S.genre) return false;
     if (q) return p.lt.includes(q) && p.e>t-36e5;
     if (S.slot==='suite') return p.e>t && (p.day===S.day || p.s<=t);
-    if (S.slot==='now') return p.e>t && p.s<t+3*36e5 && p.day>=local(t-6*36e5).day;
+    if (S.slot==='now') return p.s<=t && p.e>t;
     if (p.day!==S.day) return false;
     return p.h>=slot[2][0] && p.h<slot[2][1];
   });
@@ -334,7 +334,7 @@ function render(){
     for (const p of P){ if(!by.has(p.c)) by.set(p.c,[]); by.get(p.c).push(p); }
     let order=[...by.keys()].sort((a,b)=>(S.favs.has(S.data.chans[b].id)-S.favs.has(S.data.chans[a].id))||a-b);
     out.className='grid';
-    out.innerHTML = order.map(c=>{ const ch=S.data.chans[c]; let L=by.get(c); if(S.slot==='now') L=L.slice(0,2);
+    out.innerHTML = order.map(c=>{ const ch=S.data.chans[c]; let L=by.get(c); 
       return `<section class="ch"><div class="chh">${logo(ch)}<button type="button" class="chname" data-solo="${esc(ch.id)}">${esc(ch.name)}${S.solo?' <span class="small">· revenir à toutes</span>':''}</button>${STREAMS[ch.id]?`<button type="button" class="play" data-play="${esc(ch.id)}">▶ Direct</button>`:''}<button type="button" class="star" data-fav="${esc(ch.id)}" aria-label="Favori" aria-pressed="${S.favs.has(ch.id)}">★</button></div>${L.map(p=>row(p,false)).join('')}</section>`; }).join('');
   }
 }
