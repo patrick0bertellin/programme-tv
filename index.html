@@ -138,7 +138,7 @@ const GENRES = [
 ];
 const genreOf = c => { const l=(c||'').toLowerCase(); for (const g of GENRES) if (g[2].test(l)) return g[0]; return 'autre'; };
 const GNAME = Object.fromEntries(GENRES.map(g=>[g[0],g[1]]).concat([['autre','Autres']]));
-const SLOTS = [['now','En ce moment',null],['matin','Matin',[5,12]],['aprem','Après-midi',[12,18]],['soir','Ce soir',[18,24]],['nuit','Nuit',[0,5]],['all','Toute la journée',[0,24]]];
+const SLOTS = [['suite','Dès maintenant',null],['now','En ce moment',null],['matin','Matin',[5,12]],['aprem','Après-midi',[12,18]],['soir','Ce soir',[18,24]],['nuit','Nuit',[0,5]],['all','Toute la journée',[0,24]]];
 
 const ls = {get(k,d){try{const v=localStorage.getItem('ptv.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ptv.'+k,JSON.stringify(v))}catch(e){}}};
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -147,7 +147,7 @@ const local = ms => { const o={}; for (const p of fParts.formatToParts(ms)) o[p.
 const fDay = new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,weekday:'short',day:'numeric'});
 const fLong = new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
 
-const S = {data:null,day:null,slot:ls.get('slot','soir'),genre:'tous',q:'',view:ls.get('view','chaines'),hidden:new Set(ls.get('hidden',[])),favs:new Set(ls.get('favs',[])),favOnly:ls.get('favOnly',false)};
+const S = {data:null,day:null,slot:'suite',genre:'tous',q:'',view:ls.get('view','chaines'),hidden:new Set(ls.get('hidden',[])),favs:new Set(ls.get('favs',[])),favOnly:ls.get('favOnly',false)};
 const $ = id => document.getElementById(id);
 
 function parseXmltv(txt){
@@ -205,10 +205,10 @@ function chipRow(el, items, cur, on){
 }
 function renderBars(){
   const today = local(now()).day;
-  chipRow($('days'), S.data.days.filter(d=>d>=today||S.isSample).map(d=>{ const dt=Date.parse(d+'T12:00:00Z'); const diff=Math.round((Date.parse(d)-Date.parse(today))/864e5); return [d, diff===0?'Aujourd\'hui':diff===1?'Demain':fDay.format(dt)]; }), S.day, k=>{S.day=k; if(S.slot==='now'&&k!==today) S.slot='soir'; render();});
-  const slots = SLOTS.filter(s=>s[0]!=='now'||S.day===today).map(s=>[s[0],s[1],s[0]==='now'?'live':'']);
-  if (S.slot==='now' && S.day!==today) S.slot='soir';
-  chipRow($('slots'), slots, S.slot, k=>{S.slot=k; ls.set('slot',k); render();});
+  chipRow($('days'), S.data.days.filter(d=>d>=today||S.isSample).map(d=>{ const dt=Date.parse(d+'T12:00:00Z'); const diff=Math.round((Date.parse(d)-Date.parse(today))/864e5); return [d, diff===0?'Aujourd\'hui':diff===1?'Demain':fDay.format(dt)]; }), S.day, k=>{S.day=k; if(k!==today&&(S.slot==='now'||S.slot==='suite')) S.slot='all'; if(k===today&&S.slot==='all') S.slot='suite'; render();});
+  if ((S.slot==='now'||S.slot==='suite') && S.day!==today) S.slot='all';
+  const slots = SLOTS.filter(s=>(s[0]!=='now'&&s[0]!=='suite')||S.day===today).map(s=>[s[0],s[1],s[0]==='now'||s[0]==='suite'?'live':'']);
+  chipRow($('slots'), slots, S.slot, k=>{S.slot=k; render();});
   const present = new Set(S.data.progs.filter(p=>p.day===S.day).map(p=>p.g));
   chipRow($('genres'), [['tous','Tous les genres']].concat(Object.keys(GNAME).filter(g=>present.has(g)).map(g=>[g,GNAME[g]])), S.genre, k=>{S.genre=k; render();});
   $('viewBtn').textContent = S.view==='chaines'?'Liste':'Par chaîne';
@@ -224,6 +224,7 @@ function selected(){
     if (!visibleChan(p.c)) return false;
     if (S.genre!=='tous' && p.g!==S.genre) return false;
     if (q) return p.lt.includes(q) && p.e>t-36e5;
+    if (S.slot==='suite') return p.e>t && (p.day===S.day || p.s<=t);
     if (S.slot==='now') return p.e>t && p.s<t+3*36e5 && p.day>=local(t-6*36e5).day;
     if (p.day!==S.day) return false;
     return p.h>=slot[2][0] && p.h<slot[2][1];
