@@ -213,7 +213,6 @@ async function fetchFree(force){
       }
     }
     buf = buf.slice(cut);
-    if (++n%40===0) $('status').textContent='Chargement de la grille… '+progs.length+' programmes';
     if (done) break;
   }
   const present = new Set(progs.map(p=>p.c));
@@ -224,22 +223,35 @@ function onlyFree(D){
   const ids = new Set(FREE.map(c=>c[0])), keep=D.chans.map((c,i)=>i).filter(i=>ids.has(D.chans[i].id)), remap=Object.fromEntries(keep.map((i,j)=>[i,j]));
   return {chans:keep.map(i=>D.chans[i]),progs:D.progs.filter(p=>p.c in remap).map(p=>(p.c=remap[p.c],p))};
 }
+async function fetchLocal(){
+  const ix = await (await fetch('data/index.json',{cache:'no-cache'})).json();
+  if (!ix.days || !ix.days.length) throw new Error('pas de données');
+  const t=Date.now(), first=[local(t-864e5).day, local(t).day].filter(d=>ix.days.includes(d));
+  if (!first.length) first.push(ix.days.find(d=>d>=local(t).day)||ix.days[ix.days.length-1]);
+  const day = async d => (await (await fetch('data/'+d+'.json',{cache:'no-cache'})).json()).map(([c,s,e,title,cat,desc,sub,img])=>({c,s:s*6e4,e:e*6e4,title,cat,desc,sub:sub||'',img:img||''}));
+  const progs = (await Promise.all(first.map(day))).flat();
+  const rest = ix.days.filter(d=>!first.includes(d));
+  return {D:{chans:ix.channels.map(([id,name,icon])=>({id,name,icon})),progs}, rest, day, generated:ix.generated};
+}
 async function load(force){
   $('status').textContent='Chargement…';
   let D=null, how='';
+  let more=null;
   try{
-    D = await fetchFree(force);
-    how = 'XML TV Fr · '+D.chans.length+' chaînes gratuites · chargé à '+local(Date.now()).hm;
+    const L = await fetchLocal(); D=L.D; more=L;
+    how = D.chans.length+' chaînes gratuites · grille du '+local(Date.parse(L.generated.replace('Z',':00Z'))).hm;
   }catch(e0){ try{
     const r = await fetch(SRC,{cache:force?'reload':'default'});
     if(!r.ok) throw new Error(r.status);
-    D = onlyFree(parseXmltv(await r.text()));
-    how = 'XML TV Fr (TNT) · '+(r.headers.get('x-ptv-cache')?'hors ligne, ':'')+'chargé à '+local(Date.now()).hm;
+    D = onlyFree(parseXmltv(await r.text())); more={bgFree:true};
+    how = 'XML TV Fr · TNT (autres chaînes en cours) · '+(r.headers.get('x-ptv-cache')?'hors ligne, ':'')+'chargé à '+local(Date.now()).hm;
   }catch(e){
     try{ const r=await fetch('snapshot.json'); D=fromSnapshot(await r.json()); how='Exemple : extrait réel du 29 novembre, la source en direct n\'est pas joignable ici'; }
     catch(e2){ $('out').className='empty'; $('out').textContent='Impossible de charger les programmes. Vérifiez la connexion puis touchez Actualiser.'; $('status').textContent='Hors ligne'; return; }
   }}
   S.data = prepare(D);
+  if (more && more.bgFree) fetchFree(false).then(D2=>{ if(D2.chans.length>S.data.chans.length){ S.data=prepare(D2); $('status').textContent='XML TV Fr · '+D2.chans.length+' chaînes gratuites · chargé à '+local(Date.now()).hm; render(); } }).catch(()=>{});
+  if (more && more.rest && more.rest.length) Promise.all(more.rest.map(d=>more.day(d).catch(()=>[]))).then(L=>{ S.data.progs.push(...L.flat()); prepare(S.data); render(); });
   const today = local(Date.now()).day;
   S.day = S.data.days.includes(today)?today:S.data.days.find(d=>d>=today)||S.data.days[0];
   S.isSample = how.startsWith('Exemple');
