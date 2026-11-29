@@ -1,0 +1,35 @@
+name: Mettre à jour la grille TV
+
+on:
+  schedule:
+    - cron: '40 4 * * *'   # chaque jour vers 5 h 40 (heure de Paris en hiver)
+    - cron: '40 15 * * *'  # et vers 16 h 40
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/**', '.github/workflows/data.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Construire data/
+        run: python scripts/build_data.py data
+      - name: Enregistrer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add -A data
+          git diff --cached --quiet || git commit -m "Grille TV du $(date -u +%Y-%m-%d)"
+          git push
