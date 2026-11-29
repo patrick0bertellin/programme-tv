@@ -35,6 +35,9 @@ h1{font:800 34px/1.05 Archivo,system-ui,sans-serif;letter-spacing:-.02em;margin:
 .status button{font:inherit;color:var(--blue);background:none;border:0;padding:6px 0;cursor:pointer}
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-block:4px 8px}
 .row{gap:6px}
+.bar,.row{-webkit-transform:translateZ(0);transform:translateZ(0)}
+@media(prefers-reduced-motion:no-preference){#out.fresh{animation:fresh .25s ease-out}}
+@keyframes fresh{from{opacity:.35}to{opacity:1}}
 .row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-block:4px}
 .row::-webkit-scrollbar{display:none}
 .chip{flex:none;font:600 15px/1 Inter,system-ui,sans-serif;border:0;border-radius:999px;background:var(--chip);color:var(--ink);padding:10px 14px;min-height:38px;cursor:pointer;white-space:nowrap}
@@ -100,7 +103,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
   <div class="status"><span id="status">Chargement…</span><button id="reload" type="button">Actualiser</button></div>
 </header>
 
-<div class="bar pad">
+<div class="bar pad" id="bar">
   <div class="row" id="days" aria-label="Jour"></div>
   <div class="row" id="slots" aria-label="Moment de la journée"></div>
   <div class="row" id="genres" aria-label="Genre"></div>
@@ -273,12 +276,12 @@ function chipRow(el, items, cur, on){
 }
 function renderBars(){
   const today = local(now()).day;
-  chipRow($('days'), S.data.days.filter(d=>d>=today||S.isSample).map(d=>{ const dt=Date.parse(d+'T12:00:00Z'); const diff=Math.round((Date.parse(d)-Date.parse(today))/864e5); return [d, diff===0?'Aujourd\'hui':diff===1?'Demain':fDay.format(dt)]; }), S.day, k=>{S.day=k; if(k!==today&&(S.slot==='now'||S.slot==='suite')) S.slot='all'; if(k===today&&S.slot==='all') S.slot='suite'; render();});
+  chipRow($('days'), S.data.days.filter(d=>d>=today||S.isSample).map(d=>{ const dt=Date.parse(d+'T12:00:00Z'); const diff=Math.round((Date.parse(d)-Date.parse(today))/864e5); return [d, diff===0?'Aujourd\'hui':diff===1?'Demain':fDay.format(dt)]; }), S.day, k=>{S.day=k; if(k!==today&&(S.slot==='now'||S.slot==='suite')) S.slot='all'; if(k===today&&S.slot==='all') S.slot='suite'; change();});
   if ((S.slot==='now'||S.slot==='suite') && S.day!==today) S.slot='all';
   const slots = SLOTS.filter(s=>(s[0]!=='now'&&s[0]!=='suite')||S.day===today).map(s=>[s[0],s[1],s[0]==='now'||s[0]==='suite'?'live':'']);
-  chipRow($('slots'), slots, S.slot, k=>{S.slot=k; render();});
+  chipRow($('slots'), slots, S.slot, k=>{S.slot=k; change();});
   const present = new Set(S.data.progs.filter(p=>p.day===S.day).map(p=>p.g));
-  chipRow($('genres'), [['tous','Tous les genres']].concat(Object.keys(GNAME).filter(g=>present.has(g)).map(g=>[g,GNAME[g]])), S.genre, k=>{S.genre=k; render();});
+  chipRow($('genres'), [['tous','Tous les genres']].concat(Object.keys(GNAME).filter(g=>present.has(g)).map(g=>[g,GNAME[g]])), S.genre, k=>{S.genre=k; change();});
   $('viewBtn').textContent = S.view==='chaines'?'Liste':'Par chaîne';
   const n = S.data.chans.length - S.data.chans.filter((c,i)=>!visibleChan(i)).length;
   $('chBtn').textContent = n===S.data.chans.length?'Chaînes':'Chaînes ('+n+')';
@@ -309,6 +312,8 @@ function logo(ch){
   const w = ch.name.replace(/[^A-Za-z0-9+ ]/g,'').split(' ').filter(Boolean); const ini = (w.length>1?w.map(x=>x[0]).join(''):(w[0]||'TV')).slice(0,3).toUpperCase();
   return `<span class="logo">${ch.icon?`<img alt="" src="${esc(ch.icon)}" onerror="this.replaceWith(document.createTextNode('${esc(ini)}'))">`:esc(ini)}</span>`;
 }
+function toTop(){ const top=$('out').getBoundingClientRect().top+window.scrollY-$('bar').offsetHeight-8; if(window.scrollY>top) window.scrollTo(0,Math.max(0,top)); }
+function change(){ render(); toTop(); const o=$('out'); o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh'); }
 function render(){
   if(!S.data) return;
   renderBars();
@@ -358,7 +363,7 @@ function openChannels(){
   <label style="display:flex;gap:12px;align-items:center;padding:8px 0"><input type="checkbox" id="favOnly" ${S.favOnly?'checked':''} style="width:22px;height:22px">Seulement mes favoris (★)</label>
   <div class="acts" style="margin:4px 0 8px"><button class="btn" type="button" id="all">Tout cocher</button><button class="btn" type="button" id="none">Tout décocher</button></div>
   <div class="chlist">${C.map(c=>`<label><input type="checkbox" data-id="${esc(c.id)}" ${S.hidden.has(c.id)?'':'checked'}>${logo(c)}${esc(c.name)}${S.favs.has(c.id)?' ★':''}</label>`).join('')}</div>`;
-  const save=()=>{ ls.set('hidden',[...S.hidden]); ls.set('favOnly',S.favOnly); render(); };
+  const save=()=>{ ls.set('hidden',[...S.hidden]); ls.set('favOnly',S.favOnly); change(); };
   $('sheet').onchange = e => { const i=e.target; if(i.id==='favOnly') S.favOnly=i.checked; else if(i.dataset.id){ i.checked?S.hidden.delete(i.dataset.id):S.hidden.add(i.dataset.id); } save(); };
   $('all').onclick=()=>{S.hidden.clear(); save(); openChannels();};
   $('none').onclick=()=>{C.forEach(c=>S.hidden.add(c.id)); save(); openChannels();};
@@ -372,8 +377,8 @@ $('out').onclick = e => {
 $('dlg').onclick = e => { const pl=e.target.closest('[data-play]'); if(pl){ openPlayer(pl.dataset.play); return; } if(e.target===$('dlg')||e.target.closest('[data-close]')) $('dlg').close(); };
 $('dlg').addEventListener('close', () => { $('sheet').innerHTML=''; });
 $('chBtn').onclick = () => S.data && openChannels();
-$('viewBtn').onclick = () => { S.view=S.view==='chaines'?'liste':'chaines'; ls.set('view',S.view); render(); };
-let qt; $('q').oninput = e => { clearTimeout(qt); qt=setTimeout(()=>{S.q=e.target.value; render();},200); };
+$('viewBtn').onclick = () => { S.view=S.view==='chaines'?'liste':'chaines'; ls.set('view',S.view); change(); };
+let qt; $('q').oninput = e => { clearTimeout(qt); qt=setTimeout(()=>{S.q=e.target.value; change();},250); };
 $('reload').onclick = () => load(true);
 setInterval(()=>{ if(!document.hidden) render(); }, 60000);
 try{ if('serviceWorker' in navigator && location.protocol==='https:' && !/claude|claudeusercontent/.test(location.host)) navigator.serviceWorker.register('sw.js'); }catch(e){}
