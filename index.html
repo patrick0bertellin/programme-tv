@@ -109,13 +109,20 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 </div>
 
 <main class="pad"><div id="out" class="loading">Chargement des programmes…</div>
-<p class="note" id="note">Grille fournie par XML TV Fr (xmltvfr.fr), mise à jour chaque jour. Les boutons Direct et Replay ouvrent le site ou l'appli officielle de la chaîne ; certaines demandent un compte gratuit ou un abonnement.</p></main>
+<p class="note" id="note">Grille fournie par XML TV Fr (xmltvfr.fr), mise à jour chaque jour. Uniquement des chaînes gratuites : la TNT gratuite et des chaînes gratuites des box et des applis officielles. Les boutons Direct et Replay ouvrent le site ou l'appli officielle de la chaîne ; certaines demandent un compte gratuit ou un abonnement.</p></main>
 
 <dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
 
 <script>
 {
 const SRC = 'https://xmltvfr.fr/xmltv/xmltv_tnt.xml';
+const FREE = [
+  ['TF1.fr','TF1'],['France2.fr','France 2'],['France3.fr','France 3'],['France5.fr','France 5'],['M6.fr','M6'],['Arte.fr','Arte'],['LaChaineParlementaire.fr','LCP'],['W9.fr','W9'],['TMC.fr','TMC'],['NT1.fr','TFX'],['Gulli.fr','Gulli'],['France4.fr','France 4'],['BFMTV.fr','BFM TV'],['CNews.fr','CNews'],['CStar.fr','CStar'],['T18.fr','T18'],['NOVO19.fr','NOVO19'],['TF1SeriesFilms.fr','TF1 Séries-Films'],['LEquipe21.fr','La chaîne L\'Équipe'],['6ter.fr','6ter'],['Numero23.fr','RMC Story'],['RMCDecouverte.fr','RMC Découverte'],['Cherie25.fr','RMC Life'],['LCI.fr','LCI'],['FranceInfo.fr','franceinfo:'],
+  ['France24.fr','France 24'],['TV5Monde.fr','TV5Monde'],['Euronews.fr','Euronews'],['I24news.fr','i24news'],['BFMBusiness.fr','BFM Business'],['BFM2.fr','BFM 2'],['01TV.fr','Tech&Co'],['Europe1TV.fr','Europe 1 TV'],['IDF1.fr','20 Minutes TV'],['ViaGrandParis.fr','Le Figaro TV'],['KTO.fr','KTO'],['LaChaineMeteo.fr','La Chaîne Météo'],['SportEnFrance.fr','Sport en France'],['Equidia.fr','Equidia'],
+  ['FranceTVDocs.fr','France TV Docs'],['FranceTVSeries.fr','France TV Séries'],['BFMGrandsReportages.fr','BFM Grands Reportages'],['BFMJiraiDormirChezVous.fr','RMC J\'irai dormir chez vous'],['RMCMystere.fr','RMC Mystère'],['RMCAlerteSecours.fr','RMC Alerte Secours'],['RMCMecanic.fr','RMC Mécanic'],['RMCWOW.fr','RMC WOW'],['RMCTalkInfo.fr','RMC Talk Info']
+];
+const SRC_FR = 'https://xmltvfr.fr/xmltv/xmltv_fr.xml.gz';
+
 const TZ = 'Europe/Paris';
 const LIVE = {
   'TF1.fr':'https://www.tf1.fr/tf1/direct','TMC.fr':'https://www.tf1.fr/tmc/direct','NT1.fr':'https://www.tf1.fr/tfx/direct','TF1SeriesFilms.fr':'https://www.tf1.fr/tf1-series-films/direct','LCI.fr':'https://www.tf1info.fr/direct/',
@@ -123,9 +130,9 @@ const LIVE = {
   'M6.fr':'https://www.m6.fr/m6/direct','W9.fr':'https://www.m6.fr/w9/direct','6ter.fr':'https://www.m6.fr/6ter/direct','Gulli.fr':'https://www.m6.fr/gulli/direct','ParisPremiere.fr':'https://www.m6.fr/paris-premiere/direct',
   'Arte.fr':'https://www.arte.tv/fr/direct/','CanalPlus.fr':'https://www.canalplus.com/live/','CStar.fr':'https://www.canalplus.com/live/','CanalPlusSport.fr':'https://www.canalplus.com/live/','CanalPlusCinema.fr':'https://www.canalplus.com/live/',
   'CNews.fr':'https://www.cnews.fr/le-direct','BFMTV.fr':'https://www.bfmtv.com/en-direct/','RMCDecouverte.fr':'https://www.rmcbfmplay.com/','Numero23.fr':'https://www.rmcbfmplay.com/','Cherie25.fr':'https://www.rmcbfmplay.com/',
-  'LaChaineParlementaire.fr':'https://lcp.fr/direct','LEquipe21.fr':'https://www.lequipe.fr/tv/'
+  'LaChaineParlementaire.fr':'https://lcp.fr/direct','France24.fr':'https://www.france24.com/fr/direct','Euronews.fr':'https://fr.euronews.com/live','KTO.fr':'https://www.ktotv.com/direct','FranceTVDocs.fr':'https://www.france.tv/','FranceTVSeries.fr':'https://www.france.tv/','BFMBusiness.fr':'https://www.rmcbfmplay.com/','BFMGrandsReportages.fr':'https://www.rmcbfmplay.com/','BFMJiraiDormirChezVous.fr':'https://www.rmcbfmplay.com/','RMCMystere.fr':'https://www.rmcbfmplay.com/','RMCAlerteSecours.fr':'https://www.rmcbfmplay.com/','RMCMecanic.fr':'https://www.rmcbfmplay.com/','RMCWOW.fr':'https://www.rmcbfmplay.com/','RMCTalkInfo.fr':'https://www.rmcbfmplay.com/','01TV.fr':'https://www.rmcbfmplay.com/','LEquipe21.fr':'https://www.lequipe.fr/tv/'
 };
-const REPLAY = [[/^(TF1|TMC|NT1|TF1Series|LCI)/,'TF1+','https://www.tf1.fr/'],[/^France/,'france.tv','https://www.france.tv/'],[/^(M6|W9|6ter|Gulli|ParisPremiere)/,'M6+','https://www.m6.fr/'],[/^Arte/,'arte.tv','https://www.arte.tv/fr/'],[/^(CanalPlus|CStar)/,'myCANAL','https://www.canalplus.com/'],[/^(BFMTV|RMC|Numero23|Cherie25)/,'RMC BFM Play','https://www.rmcbfmplay.com/'],[/^LEquipe/,'L\'Équipe','https://www.lequipe.fr/tv/'],[/^LaChaine/,'LCP','https://lcp.fr/']];
+const REPLAY = [[/^(TF1|TMC|NT1|TF1Series|LCI)/,'TF1+','https://www.tf1.fr/'],[/^France24/,'France 24','https://www.france24.com/fr/'],[/^TV5Monde/,'TV5MONDEplus','https://www.tv5mondeplus.com/'],[/^France/,'france.tv','https://www.france.tv/'],[/^(M6|W9|6ter|Gulli|ParisPremiere)/,'M6+','https://www.m6.fr/'],[/^Arte/,'arte.tv','https://www.arte.tv/fr/'],[/^(CanalPlus|CStar)/,'myCANAL','https://www.canalplus.com/'],[/^(BFM|RMC|Numero23|Cherie25|01TV)/,'RMC BFM Play','https://www.rmcbfmplay.com/'],[/^LEquipe/,'L\'Équipe','https://www.lequipe.fr/tv/'],[/^LaChaine/,'LCP','https://lcp.fr/']];
 const GENRES = [
   ['jeunesse','Jeunesse',/anim|jeunesse|enfant|dessin/],
   ['sport','Sport',/sport|foot|rugby|tennis|biathlon|cyclis|basket|hand|moto|formule|golf|ski|athl|boxe|natation|nfl/],
@@ -176,18 +183,62 @@ function prepare(D){
   return D;
 }
 
+const unent = t => t.replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi,(m,c)=>c[0]==='#'?String.fromCodePoint(c[1]==='x'||c[1]==='X'?parseInt(c.slice(2),16):+c.slice(1)):({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"})[c.toLowerCase()]);
+const xtime = s => { const m=s.match(/(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)?\s*([+-])?(\d\d)?(\d\d)?/); const off=m[7]?(m[7]==='-'?-1:1)*((+m[8])*60+(+m[9])):0; return Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])-off*60000; };
+async function fetchFree(force){
+  if (typeof DecompressionStream==='undefined' || typeof TextDecoderStream==='undefined') throw new Error('gzip non pris en charge');
+  const r = await fetch(SRC_FR,{cache:force?'reload':'default'});
+  if(!r.ok) throw new Error(r.status);
+  const rd = r.body.pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TextDecoderStream()).getReader();
+  const idx = Object.fromEntries(FREE.map((c,i)=>[c[0],i])), icons={}, progs=[];
+  const tag = (b,n) => { const m=b.match(new RegExp('<'+n+'[^>]*>([^<]*)</'+n+'>')); return m?unent(m[1]):''; };
+  let buf='', n=0;
+  for(;;){
+    const {value,done} = await rd.read();
+    if (value) buf += value;
+    let cut = 0;
+    for(;;){
+      const a=buf.indexOf('<channel ',cut), b=buf.indexOf('<programme ',cut);
+      const st = a<0?b:b<0?a:Math.min(a,b);
+      if (st<0){ cut=Math.max(cut,buf.length-20); break; }
+      const isP = st===b, end = isP?'</programme>':'</channel>', e=buf.indexOf(end,st);
+      if (e<0){ cut=st; break; }
+      const blk = buf.slice(st,e+end.length); cut = e+end.length;
+      if (isP){
+        const ch = blk.match(/channel="([^"]+)"/)?.[1]; const c = idx[ch]; if (c==null) continue;
+        const s0 = xtime(blk.match(/start="([^"]+)"/)[1]), so = blk.match(/stop="([^"]+)"/);
+        progs.push({c,s:s0,e:so?xtime(so[1]):s0+1800000,title:tag(blk,'title'),sub:tag(blk,'sub-title'),cat:tag(blk,'category'),desc:tag(blk,'desc'),img:unent(blk.match(/<icon src="([^"]+)"/)?.[1]||'')});
+      } else {
+        const id = blk.match(/id="([^"]+)"/)?.[1]; if (id in idx) icons[id]=unent(blk.match(/<icon src="([^"]+)"/)?.[1]||'');
+      }
+    }
+    buf = buf.slice(cut);
+    if (++n%40===0) $('status').textContent='Chargement de la grille… '+progs.length+' programmes';
+    if (done) break;
+  }
+  const present = new Set(progs.map(p=>p.c));
+  const keep = FREE.map((c,i)=>i).filter(i=>present.has(i)), remap = Object.fromEntries(keep.map((i,j)=>[i,j]));
+  return {chans:keep.map(i=>({id:FREE[i][0],name:FREE[i][1],icon:icons[FREE[i][0]]||''})),progs:progs.map(p=>(p.c=remap[p.c],p))};
+}
+function onlyFree(D){
+  const ids = new Set(FREE.map(c=>c[0])), keep=D.chans.map((c,i)=>i).filter(i=>ids.has(D.chans[i].id)), remap=Object.fromEntries(keep.map((i,j)=>[i,j]));
+  return {chans:keep.map(i=>D.chans[i]),progs:D.progs.filter(p=>p.c in remap).map(p=>(p.c=remap[p.c],p))};
+}
 async function load(force){
   $('status').textContent='Chargement…';
   let D=null, how='';
   try{
+    D = await fetchFree(force);
+    how = 'XML TV Fr · '+D.chans.length+' chaînes gratuites · chargé à '+local(Date.now()).hm;
+  }catch(e0){ try{
     const r = await fetch(SRC,{cache:force?'reload':'default'});
     if(!r.ok) throw new Error(r.status);
-    D = parseXmltv(await r.text());
-    how = 'XML TV Fr · '+(r.headers.get('x-ptv-cache')?'hors ligne, ':'')+'chargé à '+local(Date.now()).hm;
+    D = onlyFree(parseXmltv(await r.text()));
+    how = 'XML TV Fr (TNT) · '+(r.headers.get('x-ptv-cache')?'hors ligne, ':'')+'chargé à '+local(Date.now()).hm;
   }catch(e){
     try{ const r=await fetch('snapshot.json'); D=fromSnapshot(await r.json()); how='Exemple : extrait réel du 29 novembre, la source en direct n\'est pas joignable ici'; }
     catch(e2){ $('out').className='empty'; $('out').textContent='Impossible de charger les programmes. Vérifiez la connexion puis touchez Actualiser.'; $('status').textContent='Hors ligne'; return; }
-  }
+  }}
   S.data = prepare(D);
   const today = local(Date.now()).day;
   S.day = S.data.days.includes(today)?today:S.data.days.find(d=>d>=today)||S.data.days[0];
