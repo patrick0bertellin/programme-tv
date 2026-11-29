@@ -230,7 +230,7 @@ async function fetchLocal(){
   if (!first.length) first.push(ix.days.find(d=>d>=local(t).day)||ix.days[ix.days.length-1]);
   const day = async d => (await (await fetch('data/'+d+'.json',{cache:'no-cache'})).json()).map(([c,s,e,title,cat,desc,sub,img])=>({c,s:s*6e4,e:e*6e4,title,cat,desc,sub:sub||'',img:img||''}));
   const progs = (await Promise.all(first.map(day))).flat();
-  const rest = ix.days.filter(d=>!first.includes(d));
+  const rest = ix.days.filter(d=>!first.includes(d) && d>=local(t-864e5).day);
   return {D:{chans:ix.channels.map(([id,name,icon])=>({id,name,icon})),progs}, rest, day, generated:ix.generated};
 }
 async function load(force){

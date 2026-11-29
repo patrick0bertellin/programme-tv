@@ -46,6 +46,8 @@ def build(src, out):
                 day = dt.datetime.fromtimestamp(s * 60, TZ).strftime('%Y-%m-%d')
                 days.setdefault(day, []).append([c, s, e, g('title'), g('category'), desc, g('sub-title'), ic.get('src', '') if ic is not None else ''])
             el.clear()
+    hier = (dt.datetime.now(TZ) - dt.timedelta(days=1)).strftime('%Y-%m-%d')
+    days = {d: v for d, v in days.items() if d >= hier}
     present = sorted({p[0] for d in days.values() for p in d})
     if len(present) < 10:
         sys.exit(f'Trop peu de chaînes trouvées ({len(present)}), données non mises à jour.')
